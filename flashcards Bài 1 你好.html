@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flashcard Hán tự — Bài ôn tập</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;900&family=Noto+Sans+SC:wght@400;500;700&family=Zhi+Mang+Xing&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #f1e9d8;
+    --paper-2: #e9dfc8;
+    --ink: #241f18;
+    --ink-soft: #5a5142;
+    --seal: #ac3b2a;
+    --seal-dark: #8a2e20;
+    --jade: #5c7f63;
+    --gold: #b9903f;
+    --line: rgba(36,31,24,0.14);
+  }
+
+  *{box-sizing:border-box;}
+
+  html,body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse at top left, rgba(185,144,63,0.10), transparent 55%),
+      radial-gradient(ellipse at bottom right, rgba(172,59,42,0.08), transparent 50%),
+      var(--paper);
+    color:var(--ink);
+    font-family:'Noto Sans SC', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  body{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:28px 16px 44px;
+  }
+
+  /* faint paper grain */
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    opacity:0.5;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(36,31,24,0.015) 0px, rgba(36,31,24,0.015) 1px, transparent 1px, transparent 3px);
+  }
+
+  header{
+    text-align:center;
+    margin-bottom:6px;
+    position:relative;
+    z-index:1;
+  }
+
+  .eyebrow{
+    font-size:12px;
+    letter-spacing:0.22em;
+    text-transform:uppercase;
+    color:var(--seal);
+    font-weight:700;
+    margin-bottom:6px;
+  }
+
+  h1{
+    font-family:'Noto Serif SC', serif;
+    font-weight:900;
+    font-size:clamp(24px,5vw,34px);
+    margin:0 0 4px;
+    letter-spacing:0.01em;
+  }
+
+  .sub{
+    color:var(--ink-soft);
+    font-size:14px;
+    margin-bottom:18px;
+  }
+
+  .deck-wrap{
+    position:relative;
+    width:100%;
+    max-width:420px;
+    z-index:1;
+  }
+
+  .stage{
+    position:relative;
+    width:100%;
+    height:320px;
+    perspective:1400px;
+  }
+
+  .card{
+    position:absolute;
+    inset:0;
+    border-radius:18px;
+    cursor:pointer;
+    transform-style:preserve-3d;
+    transition:transform 0.55s cubic-bezier(.22,.9,.32,1.15);
+    user-select:none;
+  }
+  .card.flipped{ transform: rotateY(180deg); }
+
+  .face{
+    position:absolute;
+    inset:0;
+    border-radius:18px;
+    backface-visibility:hidden;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    background:
+      linear-gradient(180deg, #faf5e8, var(--paper-2));
+    border:1px solid var(--line);
+    box-shadow:0 18px 34px -18px rgba(36,31,24,0.35), 0 2px 0 rgba(255,255,255,0.5) inset;
+    padding:24px;
+    text-align:center;
+  }
+
+  .face.back{ transform: rotateY(180deg); }
+
+  .card-index{
+    position:absolute;
+    top:14px;
+    left:16px;
+    font-size:12px;
+    color:var(--ink-soft);
+    font-weight:500;
+    letter-spacing:0.05em;
+  }
+
+  .tap-hint{
+    position:absolute;
+    bottom:12px;
+    right:16px;
+    font-size:11px;
+    color:var(--ink-soft);
+    opacity:0.6;
+    letter-spacing:0.04em;
+  }
+
+  .speak-btn{
+    position:absolute;
+    bottom:12px;
+    left:16px;
+    width:38px;
+    height:38px;
+    border-radius:50%;
+    border:1.5px solid var(--seal);
+    background:#fff8ec;
+    color:var(--seal);
+    font-size:16px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    transition:transform 0.15s, background 0.15s;
+    z-index:2;
+  }
+  .speak-btn:hover{ background:rgba(172,59,42,0.10); }
+  .speak-btn:active{ transform:scale(0.9); }
+  .speak-btn.speaking{
+    animation:pulse-ring 0.9s ease-in-out infinite;
+  }
+  @keyframes pulse-ring{
+    0%,100%{ box-shadow:0 0 0 0 rgba(172,59,42,0.35); }
+    50%{ box-shadow:0 0 0 6px rgba(172,59,42,0); }
+  }
+
+  .hanzi{
+    font-family:'Noto Serif SC', serif;
+    font-weight:900;
+    font-size:96px;
+    line-height:1;
+    color:var(--ink);
+  }
+  .hanzi.compound{ font-size:60px; }
+
+  .radical-tag{
+    margin-top:10px;
+    font-size:12px;
+    color:var(--jade);
+    font-weight:700;
+    letter-spacing:0.05em;
+    background:rgba(92,127,99,0.12);
+    padding:3px 10px;
+    border-radius:999px;
+  }
+
+  .pinyin{
+    font-family:'Noto Serif SC', serif;
+    font-size:34px;
+    font-weight:600;
+    color:var(--seal);
+    margin-bottom:10px;
+  }
+
+  .meaning{
+    font-size:19px;
+    font-weight:500;
+    color:var(--ink);
+    margin-bottom:6px;
+  }
+
+  .wordtype{
+    font-size:12px;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+  }
+
+  /* seal stamp */
+  .seal-stamp{
+    position:absolute;
+    top:-14px;
+    right:-10px;
+    width:64px;
+    height:64px;
+    border:3px solid var(--seal);
+    border-radius:8px;
+    color:var(--seal);
+    font-family:'Zhi Mang Xing', cursive;
+    font-size:26px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transform:rotate(8deg) scale(0);
+    opacity:0;
+    transition:transform 0.4s cubic-bezier(.2,1.6,.4,1), opacity 0.3s;
+    pointer-events:none;
+    background:rgba(241,233,216,0.4);
+  }
+  .seal-stamp.show{
+    transform:rotate(8deg) scale(1);
+    opacity:0.9;
+  }
+
+  /* controls */
+  .controls{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:14px;
+    margin-top:22px;
+    width:100%;
+    max-width:420px;
+  }
+
+  .nav-btn{
+    width:44px;
+    height:44px;
+    border-radius:50%;
+    border:1px solid var(--line);
+    background:#fff8ec;
+    color:var(--ink);
+    font-size:18px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    transition:transform 0.15s, background 0.15s;
+    flex-shrink:0;
+  }
+  .nav-btn:hover{ background:var(--paper-2); }
+  .nav-btn:active{ transform:scale(0.92); }
+
+  .status-btns{
+    display:flex;
+    gap:10px;
+    flex:1;
+  }
+
+  .status-btn{
+    flex:1;
+    padding:11px 6px;
+    border-radius:12px;
+    border:1.5px solid var(--line);
+    background:#fff8ec;
+    font-family:'Noto Sans SC', sans-serif;
+    font-weight:700;
+    font-size:13.5px;
+    cursor:pointer;
+    transition:all 0.15s;
+    letter-spacing:0.01em;
+  }
+  .status-btn.review{ color:var(--seal); }
+  .status-btn.review:hover{ background:rgba(172,59,42,0.08); border-color:var(--seal); }
+  .status-btn.known{ color:var(--jade); }
+  .status-btn.known:hover{ background:rgba(92,127,99,0.10); border-color:var(--jade); }
+
+  /* progress */
+  .progress-wrap{
+    width:100%;
+    max-width:420px;
+    margin-top:20px;
+    z-index:1;
+  }
+
+  .progress-track{
+    height:6px;
+    border-radius:999px;
+    background:var(--line);
+    overflow:hidden;
+    margin-bottom:10px;
+  }
+  .progress-fill{
+    height:100%;
+    background:linear-gradient(90deg, var(--gold), var(--seal));
+    border-radius:999px;
+    transition:width 0.4s ease;
+    width:0%;
+  }
+
+  .stats-row{
+    display:flex;
+    justify-content:space-between;
+    font-size:12.5px;
+    color:var(--ink-soft);
+  }
+  .stats-row b{ color:var(--ink); }
+
+  .dots{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    justify-content:center;
+    margin-top:16px;
+    max-width:420px;
+  }
+  .dot{
+    width:9px;
+    height:9px;
+    border-radius:50%;
+    background:var(--line);
+    cursor:pointer;
+    transition:transform 0.15s, background 0.15s;
+  }
+  .dot.current{ background:var(--seal); transform:scale(1.3); }
+  .dot.known{ background:var(--jade); }
+  .dot.review{ background:var(--gold); }
+
+  .toolbar{
+    display:flex;
+    gap:10px;
+    margin-top:22px;
+    z-index:1;
+  }
+  .tool-btn{
+    padding:9px 16px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:transparent;
+    color:var(--ink-soft);
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+    transition:all 0.15s;
+  }
+  .tool-btn:hover{ background:var(--paper-2); color:var(--ink); }
+
+  footer{
+    margin-top:30px;
+    font-size:12px;
+    color:var(--ink-soft);
+    opacity:0.7;
+    text-align:center;
+    z-index:1;
+  }
+
+  @media (max-width:420px){
+    .hanzi{ font-size:80px; }
+    .hanzi.compound{ font-size:50px; }
+    .stage{ height:290px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .card, .seal-stamp{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">印 · 汉字卡片</div>
+  <h1>Flashcard Ôn Tập Hán Tự</h1>
+  <div class="sub">Nhấn vào thẻ để lật · Bài học: từ vựng cơ bản</div>
+</header>
+
+<div class="deck-wrap">
+  <div class="stage">
+    <div class="card" id="card">
+      <div class="face front">
+        <div class="card-index" id="cardIndexFront">1 / 12</div>
+        <div class="hanzi" id="hanziFront">你</div>
+        <button class="speak-btn" id="speakBtnFront" aria-label="Nghe phát âm" onclick="event.stopPropagation(); speak();">🔊</button>
+        <div class="tap-hint">chạm để xem nghĩa</div>
+      </div>
+      <div class="face back">
+        <div class="card-index" id="cardIndexBack">1 / 12</div>
+        <div class="pinyin" id="pinyinBack">nǐ</div>
+        <div class="meaning" id="meaningBack">bạn, anh, chị</div>
+        <div class="wordtype" id="typeBack">đại từ</div>
+        <div class="radical-tag" id="radicalTag" style="display:none;"></div>
+        <button class="speak-btn" id="speakBtnBack" aria-label="Nghe phát âm" onclick="event.stopPropagation(); speak();">🔊</button>
+        <div class="seal-stamp" id="sealStamp">記</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="nav-btn" id="prevBtn" aria-label="Thẻ trước">‹</button>
+  <div class="status-btns">
+    <button class="status-btn review" id="reviewBtn">🔖 Cần ôn lại</button>
+    <button class="status-btn known" id="knownBtn">✓ Đã thuộc</button>
+  </div>
+  <button class="nav-btn" id="nextBtn" aria-label="Thẻ sau">›</button>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="stats-row">
+    <span>Đã thuộc: <b id="knownCount">0</b></span>
+    <span>Cần ôn: <b id="reviewCount">0</b></span>
+    <span>Còn lại: <b id="untouchedCount">12</b></span>
+  </div>
+</div>
+
+<div class="dots" id="dots"></div>
+
+<div class="toolbar">
+  <button class="tool-btn" id="shuffleBtn">🔀 Xáo thẻ</button>
+  <button class="tool-btn" id="resetBtn">↺ Làm lại từ đầu</button>
+  <button class="tool-btn" id="playAllBtn">🔊 Nghe cả bài (12 từ)</button>
+</div>
+
+<div class="sub" id="voiceNotice" style="margin-top:10px; font-size:12px; display:none;"></div>
+
+<footer>Dùng phím ← → để chuyển thẻ · Space để lật thẻ · S để nghe phát âm</footer>
+
+<script>
+const data = [
+  { hanzi:"你", pinyin:"nǐ", meaning:"bạn, anh, chị", type:"đại từ" },
+  { hanzi:"好", pinyin:"hǎo", meaning:"tốt, khỏe", type:"tính từ" },
+  { hanzi:"你好", pinyin:"nǐ hǎo", meaning:"xin chào", type:"cụm từ", compound:true },
+  { hanzi:"一", pinyin:"yī", meaning:"một (1)", type:"số từ" },
+  { hanzi:"五", pinyin:"wǔ", meaning:"năm (5)", type:"số từ" },
+  { hanzi:"八", pinyin:"bā", meaning:"tám (8)", type:"số từ" },
+  { hanzi:"女", pinyin:"nǚ", meaning:"nữ, con gái", type:"danh từ / bộ thủ", radical:"Bộ thủ 女" },
+  { hanzi:"口", pinyin:"kǒu", meaning:"miệng", type:"danh từ / bộ thủ", radical:"Bộ thủ 口" },
+  { hanzi:"马", pinyin:"mǎ", meaning:"ngựa", type:"danh từ" },
+  { hanzi:"大", pinyin:"dà", meaning:"to, lớn", type:"tính từ" },
+  { hanzi:"不", pinyin:"bù", meaning:"không", type:"phó từ phủ định" },
+  { hanzi:"白", pinyin:"bái", meaning:"trắng", type:"tính từ" },
+];
+
+let order = data.map((_,i)=>i);
+let pos = 0;
+let flipped = false;
+// status: 'known' | 'review' | undefined, keyed by original data index
+let status = {};
+
+const card = document.getElementById('card');
+const hanziFront = document.getElementById('hanziFront');
+const pinyinBack = document.getElementById('pinyinBack');
+const meaningBack = document.getElementById('meaningBack');
+const typeBack = document.getElementById('typeBack');
+const radicalTag = document.getElementById('radicalTag');
+const cardIndexFront = document.getElementById('cardIndexFront');
+const cardIndexBack = document.getElementById('cardIndexBack');
+const sealStamp = document.getElementById('sealStamp');
+const dotsEl = document.getElementById('dots');
+const progressFill = document.getElementById('progressFill');
+const knownCountEl = document.getElementById('knownCount');
+const reviewCountEl = document.getElementById('reviewCount');
+const untouchedCountEl = document.getElementById('untouchedCount');
+
+function currentDataIndex(){ return order[pos]; }
+
+/* ---------- Text-to-speech (phát âm tiếng Trung) ---------- */
+const synth = window.speechSynthesis;
+let zhVoice = null;
+let isPlayingAll = false;
+
+function pickVoice(){
+  if(!synth) return;
+  const voices = synth.getVoices();
+  zhVoice = voices.find(v => v.lang === 'zh-CN')
+        || voices.find(v => v.lang && v.lang.toLowerCase().startsWith('zh'))
+        || null;
+  const notice = document.getElementById('voiceNotice');
+  if(!synth || voices.length === 0){
+    return; // voices may still be loading
+  }
+  if(!zhVoice){
+    notice.style.display = 'block';
+    notice.textContent = '⚠️ Trình duyệt chưa có giọng đọc tiếng Trung. Hãy thử trên Chrome hoặc cài thêm giọng đọc trong Cài đặt hệ thống.';
+  } else {
+    notice.style.display = 'none';
+  }
+}
+
+if(synth){
+  pickVoice();
+  synth.onvoiceschanged = pickVoice;
+}
+
+function speakText(text, onEnd){
+  if(!synth){
+    if(onEnd) onEnd();
+    return;
+  }
+  synth.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'zh-CN';
+  if(zhVoice) utter.voice = zhVoice;
+  utter.rate = 0.85;
+  utter.pitch = 1;
+  if(onEnd) utter.onend = onEnd;
+  utter.onerror = onEnd || null;
+  synth.speak(utter);
+}
+
+function speak(){
+  const item = data[currentDataIndex()];
+  const btnFront = document.getElementById('speakBtnFront');
+  const btnBack = document.getElementById('speakBtnBack');
+  [btnFront, btnBack].forEach(b => b.classList.add('speaking'));
+  speakText(item.hanzi, ()=>{
+    [btnFront, btnBack].forEach(b => b.classList.remove('speaking'));
+  });
+}
+
+function playAll(){
+  if(isPlayingAll){
+    synth.cancel();
+    isPlayingAll = false;
+    document.getElementById('playAllBtn').textContent = '🔊 Nghe cả bài (12 từ)';
+    return;
+  }
+  isPlayingAll = true;
+  document.getElementById('playAllBtn').textContent = '⏹ Dừng lại';
+  let i = 0;
+  function playNext(){
+    if(!isPlayingAll || i >= order.length){
+      isPlayingAll = false;
+      document.getElementById('playAllBtn').textContent = '🔊 Nghe cả bài (12 từ)';
+      return;
+    }
+    pos = i;
+    render();
+    speakText(data[currentDataIndex()].hanzi, ()=>{
+      i++;
+      setTimeout(playNext, 500);
+    });
+  }
+  playNext();
+}
+
+function render(){
+  const item = data[currentDataIndex()];
+  flipped = false;
+  card.classList.remove('flipped');
+  sealStamp.classList.remove('show');
+
+  hanziFront.textContent = item.hanzi;
+  hanziFront.classList.toggle('compound', !!item.compound);
+
+  pinyinBack.textContent = item.pinyin;
+  meaningBack.textContent = item.meaning;
+  typeBack.textContent = item.type;
+
+  if(item.radical){
+    radicalTag.style.display = 'inline-block';
+    radicalTag.textContent = item.radical;
+  } else {
+    radicalTag.style.display = 'none';
+  }
+
+  const label = `${pos+1} / ${order.length}`;
+  cardIndexFront.textContent = label;
+  cardIndexBack.textContent = label;
+
+  const st = status[currentDataIndex()];
+  if(st === 'known') sealStamp.classList.add('show');
+
+  renderDots();
+  renderStats();
+}
+
+function renderDots(){
+  dotsEl.innerHTML = '';
+  order.forEach((dataIdx, i)=>{
+    const d = document.createElement('div');
+    d.className = 'dot';
+    if(i === pos) d.classList.add('current');
+    else if(status[dataIdx] === 'known') d.classList.add('known');
+    else if(status[dataIdx] === 'review') d.classList.add('review');
+    d.title = data[dataIdx].hanzi;
+    d.addEventListener('click', ()=>{ pos = i; render(); });
+    dotsEl.appendChild(d);
+  });
+}
+
+function renderStats(){
+  const vals = Object.values(status);
+  const known = vals.filter(s=>s==='known').length;
+  const review = vals.filter(s=>s==='review').length;
+  const untouched = data.length - known - review;
+  knownCountEl.textContent = known;
+  reviewCountEl.textContent = review;
+  untouchedCountEl.textContent = untouched;
+  progressFill.style.width = `${Math.round((known/data.length)*100)}%`;
+}
+
+function flip(){
+  flipped = !flipped;
+  card.classList.toggle('flipped', flipped);
+}
+
+function stopPlayAll(){
+  if(isPlayingAll){
+    isPlayingAll = false;
+    if(synth) synth.cancel();
+    document.getElementById('playAllBtn').textContent = '🔊 Nghe cả bài (12 từ)';
+  }
+}
+
+function next(){ stopPlayAll(); pos = (pos+1) % order.length; render(); }
+function prev(){ stopPlayAll(); pos = (pos-1+order.length) % order.length; render(); }
+
+function markKnown(){
+  status[currentDataIndex()] = 'known';
+  sealStamp.classList.add('show');
+  renderDots();
+  renderStats();
+  setTimeout(next, 380);
+}
+
+function markReview(){
+  status[currentDataIndex()] = 'review';
+  renderDots();
+  renderStats();
+  setTimeout(next, 200);
+}
+
+function shuffle(){
+  for(let i=order.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  pos = 0;
+  render();
+}
+
+function reset(){
+  order = data.map((_,i)=>i);
+  status = {};
+  pos = 0;
+  render();
+}
+
+card.addEventListener('click', flip);
+document.getElementById('nextBtn').addEventListener('click', next);
+document.getElementById('prevBtn').addEventListener('click', prev);
+document.getElementById('knownBtn').addEventListener('click', markKnown);
+document.getElementById('reviewBtn').addEventListener('click', markReview);
+document.getElementById('shuffleBtn').addEventListener('click', shuffle);
+document.getElementById('resetBtn').addEventListener('click', reset);
+document.getElementById('playAllBtn').addEventListener('click', playAll);
+
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'ArrowRight') next();
+  else if(e.key === 'ArrowLeft') prev();
+  else if(e.key === ' '){ e.preventDefault(); flip(); }
+  else if(e.key === 's' || e.key === 'S') speak();
+});
+
+render();
+</script>
+
+</body>
+</html>

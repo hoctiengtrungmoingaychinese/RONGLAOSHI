@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flashcard Hán tự — Từ vựng Gia đình & Câu hỏi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;900&family=Noto+Sans+SC:wght@400;500;700&family=Zhi+Mang+Xing&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #f1e9d8;
+    --paper-2: #e9dfc8;
+    --ink: #241f18;
+    --ink-soft: #5a5142;
+    --seal: #ac3b2a;
+    --seal-dark: #8a2e20;
+    --jade: #5c7f63;
+    --gold: #b9903f;
+    --line: rgba(36,31,24,0.14);
+  }
+
+  *{box-sizing:border-box;}
+
+  html,body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse at top left, rgba(185,144,63,0.10), transparent 55%),
+      radial-gradient(ellipse at bottom right, rgba(172,59,42,0.08), transparent 50%),
+      var(--paper);
+    color:var(--ink);
+    font-family:'Noto Sans SC', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  body{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:28px 16px 44px;
+  }
+
+  /* faint paper grain */
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    opacity:0.5;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(36,31,24,0.015) 0px, rgba(36,31,24,0.015) 1px, transparent 1px, transparent 3px);
+  }
+
+  header{
+    text-align:center;
+    margin-bottom:6px;
+    position:relative;
+    z-index:1;
+  }
+
+  .eyebrow{
+    font-size:12px;
+    letter-spacing:0.22em;
+    text-transform:uppercase;
+    color:var(--seal);
+    font-weight:700;
+    margin-bottom:6px;
+  }
+
+  h1{
+    font-family:'Noto Serif SC', serif;
+    font-weight:900;
+    font-size:clamp(24px,5vw,34px);
+    margin:0 0 4px;
+    letter-spacing:0.01em;
+  }
+
+  .sub{
+    color:var(--ink-soft);
+    font-size:14px;
+    margin-bottom:18px;
+  }
+
+  .deck-wrap{
+    position:relative;
+    width:100%;
+    max-width:420px;
+    z-index:1;
+  }
+
+  .stage{
+    position:relative;
+    width:100%;
+    height:320px;
+    perspective:1400px;
+  }
+
+  .card{
+    position:absolute;
+    inset:0;
+    border-radius:18px;
+    cursor:pointer;
+    transform-style:preserve-3d;
+    transition:transform 0.55s cubic-bezier(.22,.9,.32,1.15);
+    user-select:none;
+  }
+  .card.flipped{ transform: rotateY(180deg); }
+
+  .face{
+    position:absolute;
+    inset:0;
+    border-radius:18px;
+    backface-visibility:hidden;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    background:
+      linear-gradient(180deg, #faf5e8, var(--paper-2));
+    border:1px solid var(--line);
+    box-shadow:0 18px 34px -18px rgba(36,31,24,0.35), 0 2px 0 rgba(255,255,255,0.5) inset;
+    padding:24px;
+    text-align:center;
+  }
+
+  .face.back{ transform: rotateY(180deg); }
+
+  .card-index{
+    position:absolute;
+    top:14px;
+    left:16px;
+    font-size:12px;
+    color:var(--ink-soft);
+    font-weight:500;
+    letter-spacing:0.05em;
+  }
+
+  .tap-hint{
+    position:absolute;
+    bottom:12px;
+    right:16px;
+    font-size:11px;
+    color:var(--ink-soft);
+    opacity:0.6;
+    letter-spacing:0.04em;
+  }
+
+  .speak-btn{
+    position:absolute;
+    bottom:12px;
+    left:16px;
+    width:38px;
+    height:38px;
+    border-radius:50%;
+    border:1.5px solid var(--seal);
+    background:#fff8ec;
+    color:var(--seal);
+    font-size:16px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    transition:transform 0.15s, background 0.15s;
+    z-index:2;
+  }
+  .speak-btn:hover{ background:rgba(172,59,42,0.10); }
+  .speak-btn:active{ transform:scale(0.9); }
+  .speak-btn.speaking{
+    animation:pulse-ring 0.9s ease-in-out infinite;
+  }
+  @keyframes pulse-ring{
+    0%,100%{ box-shadow:0 0 0 0 rgba(172,59,42,0.35); }
+    50%{ box-shadow:0 0 0 6px rgba(172,59,42,0); }
+  }
+
+  .hanzi{
+    font-family:'Noto Serif SC', serif;
+    font-weight:900;
+    font-size:96px;
+    line-height:1;
+    color:var(--ink);
+  }
+  .hanzi.compound{ font-size:60px; }
+
+  .radical-tag{
+    margin-top:10px;
+    font-size:12px;
+    color:var(--jade);
+    font-weight:700;
+    letter-spacing:0.05em;
+    background:rgba(92,127,99,0.12);
+    padding:3px 10px;
+    border-radius:999px;
+  }
+
+  .pinyin{
+    font-family:'Noto Serif SC', serif;
+    font-size:34px;
+    font-weight:600;
+    color:var(--seal);
+    margin-bottom:10px;
+  }
+
+  .meaning{
+    font-size:19px;
+    font-weight:500;
+    color:var(--ink);
+    margin-bottom:6px;
+  }
+
+  .wordtype{
+    font-size:12px;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+  }
+
+  /* seal stamp */
+  .seal-stamp{
+    position:absolute;
+    top:-14px;
+    right:-10px;
+    width:64px;
+    height:64px;
+    border:3px solid var(--seal);
+    border-radius:8px;
+    color:var(--seal);
+    font-family:'Zhi Mang Xing', cursive;
+    font-size:26px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transform:rotate(8deg) scale(0);
+    opacity:0;
+    transition:transform 0.4s cubic-bezier(.2,1.6,.4,1), opacity 0.3s;
+    pointer-events:none;
+    background:rgba(241,233,216,0.4);
+  }
+  .seal-stamp.show{
+    transform:rotate(8deg) scale(1);
+    opacity:0.9;
+  }
+
+  /* controls */
+  .controls{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:14px;
+    margin-top:22px;
+    width:100%;
+    max-width:420px;
+  }
+
+  .nav-btn{
+    width:44px;
+    height:44px;
+    border-radius:50%;
+    border:1px solid var(--line);
+    background:#fff8ec;
+    color:var(--ink);
+    font-size:18px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    transition:transform 0.15s, background 0.15s;
+    flex-shrink:0;
+  }
+  .nav-btn:hover{ background:var(--paper-2); }
+  .nav-btn:active{ transform:scale(0.92); }
+
+  .status-btns{
+    display:flex;
+    gap:10px;
+    flex:1;
+  }
+
+  .status-btn{
+    flex:1;
+    padding:11px 6px;
+    border-radius:12px;
+    border:1.5px solid var(--line);
+    background:#fff8ec;
+    font-family:'Noto Sans SC', sans-serif;
+    font-weight:700;
+    font-size:13.5px;
+    cursor:pointer;
+    transition:all 0.15s;
+    letter-spacing:0.01em;
+  }
+  .status-btn.review{ color:var(--seal); }
+  .status-btn.review:hover{ background:rgba(172,59,42,0.08); border-color:var(--seal); }
+  .status-btn.known{ color:var(--jade); }
+  .status-btn.known:hover{ background:rgba(92,127,99,0.10); border-color:var(--jade); }
+
+  /* progress */
+  .progress-wrap{
+    width:100%;
+    max-width:420px;
+    margin-top:20px;
+    z-index:1;
+  }
+
+  .progress-track{
+    height:6px;
+    border-radius:999px;
+    background:var(--line);
+    overflow:hidden;
+    margin-bottom:10px;
+  }
+  .progress-fill{
+    height:100%;
+    background:linear-gradient(90deg, var(--gold), var(--seal));
+    border-radius:999px;
+    transition:width 0.4s ease;
+    width:0%;
+  }
+
+  .stats-row{
+    display:flex;
+    justify-content:space-between;
+    font-size:12.5px;
+    color:var(--ink-soft);
+  }
+  .stats-row b{ color:var(--ink); }
+
+  .dots{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    justify-content:center;
+    margin-top:16px;
+    max-width:420px;
+  }
+  .dot{
+    width:9px;
+    height:9px;
+    border-radius:50%;
+    background:var(--line);
+    cursor:pointer;
+    transition:transform 0.15s, background 0.15s;
+  }
+  .dot.current{ background:var(--seal); transform:scale(1.3); }
+  .dot.known{ background:var(--jade); }
+  .dot.review{ background:var(--gold); }
+
+  .toolbar{
+    display:flex;
+    gap:10px;
+    margin-top:22px;
+    z-index:1;
+  }
+  .tool-btn{
+    padding:9px 16px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:transparent;
+    color:var(--ink-soft);
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+    transition:all 0.15s;
+  }
+  .tool-btn:hover{ background:var(--paper-2); color:var(--ink); }
+
+  footer{
+    margin-top:30px;
+    font-size:12px;
+    color:var(--ink-soft);
+    opacity:0.7;
+    text-align:center;
+    z-index:1;
+  }
+
+  /* ---------- Sentence examples section ---------- */
+  .sentences-section{
+    width:100%;
+    max-width:640px;
+    margin-top:40px;
+    z-index:1;
+  }
+
+  .sentences-header{
+    text-align:center;
+    margin-bottom:18px;
+  }
+
+  .sentences-header h2{
+    font-family:'Noto Serif SC', serif;
+    font-weight:900;
+    font-size:22px;
+    margin:0 0 4px;
+    letter-spacing:0.01em;
+  }
+
+  .sentences-header .sub{
+    margin-bottom:0;
+  }
+
+  .sentence-list{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+
+  .sentence-row{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    background:linear-gradient(180deg, #faf5e8, var(--paper-2));
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:14px 16px;
+    box-shadow:0 8px 18px -14px rgba(36,31,24,0.35);
+  }
+
+  .sentence-num{
+    flex-shrink:0;
+    width:26px;
+    height:26px;
+    border-radius:50%;
+    border:1px solid var(--seal);
+    color:var(--seal);
+    font-size:12px;
+    font-weight:700;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  .sentence-text{
+    flex:1;
+    min-width:0;
+  }
+
+  .sentence-hanzi{
+    font-family:'Noto Serif SC', serif;
+    font-weight:600;
+    font-size:22px;
+    color:var(--ink);
+    line-height:1.3;
+  }
+
+  .sentence-pinyin{
+    font-size:13px;
+    color:var(--seal);
+    font-weight:600;
+    margin-top:2px;
+  }
+
+  .sentence-meaning{
+    font-size:13.5px;
+    color:var(--ink-soft);
+    margin-top:4px;
+  }
+
+  .sentence-speak{
+    flex-shrink:0;
+    width:36px;
+    height:36px;
+    border-radius:50%;
+    border:1.5px solid var(--seal);
+    background:transparent;
+    color:var(--seal);
+    font-size:14px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    transition:transform 0.15s, background 0.15s;
+  }
+  .sentence-speak:hover{ background:rgba(172,59,42,0.10); }
+  .sentence-speak:active{ transform:scale(0.9); }
+  .sentence-speak.speaking{ animation:pulse-ring 0.9s ease-in-out infinite; }
+
+  @media (max-width:480px){
+    .sentence-row{ flex-wrap:wrap; }
+    .sentence-hanzi{ font-size:19px; }
+  }
+
+  @media (max-width:420px){
+    .hanzi{ font-size:80px; }
+    .hanzi.compound{ font-size:50px; }
+    .stage{ height:290px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .card, .seal-stamp{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">印 · 汉字卡片</div>
+  <h1>Flashcard Ôn Tập: Gia Đình & Câu Hỏi</h1>
+  <div class="sub">Nhấn vào thẻ để lật · Bài học: 忙 吗 很 汉语 难 太 爸爸 哥哥 弟弟 妈妈 妹妹 男 他 她 我</div>
+</header>
+
+<div class="deck-wrap">
+  <div class="stage">
+    <div class="card" id="card">
+      <div class="face front">
+        <div class="card-index" id="cardIndexFront">1 / 15</div>
+        <div class="hanzi" id="hanziFront">忙</div>
+        <button class="speak-btn" id="speakBtnFront" aria-label="Nghe phát âm" onclick="event.stopPropagation(); speak();">🔊</button>
+        <div class="tap-hint">chạm để xem nghĩa</div>
+      </div>
+      <div class="face back">
+        <div class="card-index" id="cardIndexBack">1 / 15</div>
+        <div class="pinyin" id="pinyinBack">máng</div>
+        <div class="meaning" id="meaningBack">bận rộn</div>
+        <div class="wordtype" id="typeBack">tính từ</div>
+        <div class="radical-tag" id="radicalTag" style="display:none;"></div>
+        <button class="speak-btn" id="speakBtnBack" aria-label="Nghe phát âm" onclick="event.stopPropagation(); speak();">🔊</button>
+        <div class="seal-stamp" id="sealStamp">記</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="nav-btn" id="prevBtn" aria-label="Thẻ trước">‹</button>
+  <div class="status-btns">
+    <button class="status-btn review" id="reviewBtn">🔖 Cần ôn lại</button>
+    <button class="status-btn known" id="knownBtn">✓ Đã thuộc</button>
+  </div>
+  <button class="nav-btn" id="nextBtn" aria-label="Thẻ sau">›</button>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="stats-row">
+    <span>Đã thuộc: <b id="knownCount">0</b></span>
+    <span>Cần ôn: <b id="reviewCount">0</b></span>
+    <span>Còn lại: <b id="untouchedCount">15</b></span>
+  </div>
+</div>
+
+<div class="dots" id="dots"></div>
+
+<div class="toolbar">
+  <button class="tool-btn" id="shuffleBtn">🔀 Xáo thẻ</button>
+  <button class="tool-btn" id="resetBtn">↺ Làm lại từ đầu</button>
+  <button class="tool-btn" id="playAllBtn">🔊 Nghe cả bài (15 từ)</button>
+</div>
+
+<div class="sub" id="voiceNotice" style="margin-top:10px; font-size:12px; display:none;"></div>
+
+<footer>Dùng phím ← → để chuyển thẻ · Space để lật thẻ · S để nghe phát âm</footer>
+
+<div class="sentences-section">
+  <div class="sentences-header">
+    <div class="eyebrow">例句</div>
+    <h2>Câu Ví Dụ</h2>
+    <div class="sub">Ghép từ đã học thành câu hoàn chỉnh — bấm 🔊 để nghe</div>
+  </div>
+  <div class="sentence-list" id="sentenceList"></div>
+</div>
+
+<script>
+const data = [
+  { hanzi:"忙", pinyin:"máng", meaning:"bận, bận rộn", type:"tính từ" },
+  { hanzi:"吗", pinyin:"ma", meaning:"trợ từ nghi vấn (đặt cuối câu hỏi)", type:"trợ từ", radical:"Bộ thủ 口" },
+  { hanzi:"很", pinyin:"hěn", meaning:"rất", type:"phó từ" },
+  { hanzi:"汉语", pinyin:"hànyǔ", meaning:"tiếng Hán, tiếng Trung", type:"danh từ", compound:true },
+  { hanzi:"难", pinyin:"nán", meaning:"khó", type:"tính từ" },
+  { hanzi:"太", pinyin:"tài", meaning:"quá, quá đỗi", type:"phó từ" },
+  { hanzi:"爸爸", pinyin:"bàba", meaning:"bố, cha", type:"danh từ", compound:true },
+  { hanzi:"哥哥", pinyin:"gēge", meaning:"anh trai", type:"danh từ", compound:true },
+  { hanzi:"弟弟", pinyin:"dìdi", meaning:"em trai", type:"danh từ", compound:true },
+  { hanzi:"妈妈", pinyin:"māma", meaning:"mẹ", type:"danh từ", compound:true },
+  { hanzi:"妹妹", pinyin:"mèimei", meaning:"em gái", type:"danh từ", compound:true },
+  { hanzi:"男", pinyin:"nán", meaning:"nam, con trai", type:"danh từ / bộ thủ" },
+  { hanzi:"他", pinyin:"tā", meaning:"anh ấy, nó (nam)", type:"đại từ" },
+  { hanzi:"她", pinyin:"tā", meaning:"cô ấy, chị ấy (nữ)", type:"đại từ" },
+  { hanzi:"我", pinyin:"wǒ", meaning:"tôi, mình", type:"đại từ" },
+];
+
+let order = data.map((_,i)=>i);
+let pos = 0;
+let flipped = false;
+// status: 'known' | 'review' | undefined, keyed by original data index
+let status = {};
+
+const card = document.getElementById('card');
+const hanziFront = document.getElementById('hanziFront');
+const pinyinBack = document.getElementById('pinyinBack');
+const meaningBack = document.getElementById('meaningBack');
+const typeBack = document.getElementById('typeBack');
+const radicalTag = document.getElementById('radicalTag');
+const cardIndexFront = document.getElementById('cardIndexFront');
+const cardIndexBack = document.getElementById('cardIndexBack');
+const sealStamp = document.getElementById('sealStamp');
+const dotsEl = document.getElementById('dots');
+const progressFill = document.getElementById('progressFill');
+const knownCountEl = document.getElementById('knownCount');
+const reviewCountEl = document.getElementById('reviewCount');
+const untouchedCountEl = document.getElementById('untouchedCount');
+
+function currentDataIndex(){ return order[pos]; }
+
+/* ---------- Text-to-speech (phát âm tiếng Trung) ---------- */
+const synth = window.speechSynthesis;
+let zhVoice = null;
+let isPlayingAll = false;
+
+function pickVoice(){
+  if(!synth) return;
+  const voices = synth.getVoices();
+  zhVoice = voices.find(v => v.lang === 'zh-CN')
+        || voices.find(v => v.lang && v.lang.toLowerCase().startsWith('zh'))
+        || null;
+  const notice = document.getElementById('voiceNotice');
+  if(!synth || voices.length === 0){
+    return; // voices may still be loading
+  }
+  if(!zhVoice){
+    notice.style.display = 'block';
+    notice.textContent = '⚠️ Trình duyệt chưa có giọng đọc tiếng Trung. Hãy thử trên Chrome hoặc cài thêm giọng đọc trong Cài đặt hệ thống.';
+  } else {
+    notice.style.display = 'none';
+  }
+}
+
+if(synth){
+  pickVoice();
+  synth.onvoiceschanged = pickVoice;
+}
+
+function speakText(text, onEnd){
+  if(!synth){
+    if(onEnd) onEnd();
+    return;
+  }
+  synth.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'zh-CN';
+  if(zhVoice) utter.voice = zhVoice;
+  utter.rate = 0.85;
+  utter.pitch = 1;
+  if(onEnd) utter.onend = onEnd;
+  utter.onerror = onEnd || null;
+  synth.speak(utter);
+}
+
+function speak(){
+  const item = data[currentDataIndex()];
+  const btnFront = document.getElementById('speakBtnFront');
+  const btnBack = document.getElementById('speakBtnBack');
+  [btnFront, btnBack].forEach(b => b.classList.add('speaking'));
+  speakText(item.hanzi, ()=>{
+    [btnFront, btnBack].forEach(b => b.classList.remove('speaking'));
+  });
+}
+
+function playAll(){
+  if(isPlayingAll){
+    synth.cancel();
+    isPlayingAll = false;
+    document.getElementById('playAllBtn').textContent = '🔊 Nghe cả bài (15 từ)';
+    return;
+  }
+  isPlayingAll = true;
+  document.getElementById('playAllBtn').textContent = '⏹ Dừng lại';
+  let i = 0;
+  function playNext(){
+    if(!isPlayingAll || i >= order.length){
+      isPlayingAll = false;
+      document.getElementById('playAllBtn').textContent = '🔊 Nghe cả bài (15 từ)';
+      return;
+    }
+    pos = i;
+    render();
+    speakText(data[currentDataIndex()].hanzi, ()=>{
+      i++;
+      setTimeout(playNext, 500);
+    });
+  }
+  playNext();
+}
+
+function render(){
+  const item = data[currentDataIndex()];
+  flipped = false;
+  card.classList.remove('flipped');
+  sealStamp.classList.remove('show');
+
+  hanziFront.textContent = item.hanzi;
+  hanziFront.classList.toggle('compound', !!item.compound);
+
+  pinyinBack.textContent = item.pinyin;
+  meaningBack.textContent = item.meaning;
+  typeBack.textContent = item.type;
+
+  if(item.radical){
+    radicalTag.style.display = 'inline-block';
+    radicalTag.textContent = item.radical;
+  } else {
+    radicalTag.style.display = 'none';
+  }
+
+  const label = `${pos+1} / ${order.length}`;
+  cardIndexFront.textContent = label;
+  cardIndexBack.textContent = label;
+
+  const st = status[currentDataIndex()];
+  if(st === 'known') sealStamp.classList.add('show');
+
+  renderDots();
+  renderStats();
+}
+
+function renderDots(){
+  dotsEl.innerHTML = '';
+  order.forEach((dataIdx, i)=>{
+    const d = document.createElement('div');
+    d.className = 'dot';
+    if(i === pos) d.classList.add('current');
+    else if(status[dataIdx] === 'known') d.classList.add('known');
+    else if(status[dataIdx] === 'review') d.classList.add('review');
+    d.title = data[dataIdx].hanzi;
+    d.addEventListener('click', ()=>{ pos = i; render(); });
+    dotsEl.appendChild(d);
+  });
+}
+
+function renderStats(){
+  const vals = Object.values(status);
+  const known = vals.filter(s=>s==='known').length;
+  const review = vals.filter(s=>s==='review').length;
+  const untouched = data.length - known - review;
+  knownCountEl.textContent = known;
+  reviewCountEl.textContent = review;
+  untouchedCountEl.textContent = untouched;
+  progressFill.style.width = `${Math.round((known/data.length)*100)}%`;
+}
+
+function flip(){
+  flipped = !flipped;
+  card.classList.toggle('flipped', flipped);
+}
+
+function stopPlayAll(){
+  if(isPlayingAll){
+    isPlayingAll = false;
+    if(synth) synth.cancel();
+    document.getElementById('playAllBtn').textContent = '🔊 Nghe cả bài (15 từ)';
+  }
+}
+
+function next(){ stopPlayAll(); pos = (pos+1) % order.length; render(); }
+function prev(){ stopPlayAll(); pos = (pos-1+order.length) % order.length; render(); }
+
+function markKnown(){
+  status[currentDataIndex()] = 'known';
+  sealStamp.classList.add('show');
+  renderDots();
+  renderStats();
+  setTimeout(next, 380);
+}
+
+function markReview(){
+  status[currentDataIndex()] = 'review';
+  renderDots();
+  renderStats();
+  setTimeout(next, 200);
+}
+
+function shuffle(){
+  for(let i=order.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  pos = 0;
+  render();
+}
+
+function reset(){
+  order = data.map((_,i)=>i);
+  status = {};
+  pos = 0;
+  render();
+}
+
+card.addEventListener('click', flip);
+document.getElementById('nextBtn').addEventListener('click', next);
+document.getElementById('prevBtn').addEventListener('click', prev);
+document.getElementById('knownBtn').addEventListener('click', markKnown);
+document.getElementById('reviewBtn').addEventListener('click', markReview);
+document.getElementById('shuffleBtn').addEventListener('click', shuffle);
+document.getElementById('resetBtn').addEventListener('click', reset);
+document.getElementById('playAllBtn').addEventListener('click', playAll);
+
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'ArrowRight') next();
+  else if(e.key === 'ArrowLeft') prev();
+  else if(e.key === ' '){ e.preventDefault(); flip(); }
+  else if(e.key === 's' || e.key === 'S') speak();
+});
+
+/* ---------- Sentence examples (chỉ dùng từ đã học) ---------- */
+const sentences = [
+  { hanzi:"你好吗？", pinyin:"Nǐ hǎo ma?", meaning:"Bạn khỏe không?" },
+  { hanzi:"你忙吗？", pinyin:"Nǐ máng ma?", meaning:"Bạn có bận không?" },
+  { hanzi:"很好。", pinyin:"Hěn hǎo.", meaning:"(Tôi/mình) rất khỏe." },
+  { hanzi:"很忙。", pinyin:"Hěn máng.", meaning:"(Tôi/mình) rất bận." },
+  { hanzi:"汉语难吗？", pinyin:"Hànyǔ nán ma?", meaning:"Tiếng Hán khó không?" },
+  { hanzi:"汉语不难。", pinyin:"Hànyǔ bù nán.", meaning:"Tiếng Hán không khó." },
+  { hanzi:"汉语很难。", pinyin:"Hànyǔ hěn nán.", meaning:"Tiếng Hán rất khó." },
+  { hanzi:"爸爸很忙。", pinyin:"Bàba hěn máng.", meaning:"Bố rất bận." },
+  { hanzi:"妈妈很好。", pinyin:"Māma hěn hǎo.", meaning:"Mẹ rất khỏe." },
+  { hanzi:"哥哥不忙。", pinyin:"Gēge bù máng.", meaning:"Anh trai không bận." },
+  { hanzi:"弟弟很大。", pinyin:"Dìdi hěn dà.", meaning:"Em trai rất lớn." },
+  { hanzi:"妹妹不大。", pinyin:"Mèimei bú dà.", meaning:"Em gái không lớn." },
+  { hanzi:"他很忙。", pinyin:"Tā hěn máng.", meaning:"Anh ấy rất bận." },
+  { hanzi:"她好吗？", pinyin:"Tā hǎo ma?", meaning:"Cô ấy khỏe không?" },
+  { hanzi:"马很大。", pinyin:"Mǎ hěn dà.", meaning:"Con ngựa rất to." },
+  { hanzi:"白马很大。", pinyin:"Bái mǎ hěn dà.", meaning:"Ngựa trắng rất to." },
+  { hanzi:"你爸爸好吗？", pinyin:"Nǐ bàba hǎo ma?", meaning:"Bố bạn khỏe không?" },
+  { hanzi:"你哥哥忙吗？", pinyin:"Nǐ gēge máng ma?", meaning:"Anh trai bạn có bận không?" },
+  { hanzi:"你弟弟大吗？", pinyin:"Nǐ dìdi dà ma?", meaning:"Em trai bạn có lớn không?" },
+  { hanzi:"我很好。", pinyin:"Wǒ hěn hǎo.", meaning:"Tôi khỏe." },
+  { hanzi:"我很忙。", pinyin:"Wǒ hěn máng.", meaning:"Tôi rất bận." },
+  { hanzi:"我不忙。", pinyin:"Wǒ bù máng.", meaning:"Tôi không bận." },
+  { hanzi:"我爸爸很忙。", pinyin:"Wǒ bàba hěn máng.", meaning:"Bố tôi rất bận." },
+  { hanzi:"我妈妈好吗？", pinyin:"Wǒ māma hǎo ma?", meaning:"Mẹ tôi khỏe không?" },
+  { hanzi:"我哥哥很大。", pinyin:"Wǒ gēge hěn dà.", meaning:"Anh trai tôi rất lớn." },
+];
+
+function renderSentences(){
+  const list = document.getElementById('sentenceList');
+  list.innerHTML = '';
+  sentences.forEach((s, i)=>{
+    const row = document.createElement('div');
+    row.className = 'sentence-row';
+    row.innerHTML = `
+      <div class="sentence-num">${i+1}</div>
+      <div class="sentence-text">
+        <div class="sentence-hanzi">${s.hanzi}</div>
+        <div class="sentence-pinyin">${s.pinyin}</div>
+        <div class="sentence-meaning">${s.meaning}</div>
+      </div>
+      <button class="sentence-speak" aria-label="Nghe câu">🔊</button>
+    `;
+    const btn = row.querySelector('.sentence-speak');
+    btn.addEventListener('click', ()=>{
+      btn.classList.add('speaking');
+      speakText(s.hanzi.replace(/[？。]/g,''), ()=> btn.classList.remove('speaking'));
+    });
+    list.appendChild(row);
+  });
+}
+
+render();
+renderSentences();
+</script>
+
+</body>
+</html>
